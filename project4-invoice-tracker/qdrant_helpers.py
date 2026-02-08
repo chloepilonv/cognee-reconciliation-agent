@@ -1,6 +1,7 @@
-"""Qdrant helpers — data loading, semantic search, entity search, RRF fusion, nearest neighbor."""
+"""Qdrant helpers — data loading, semantic search, entity search, RRF fusion, nearest neighbor, sentiment."""
 
 import os
+import uuid
 import streamlit as st
 from qdrant_client import QdrantClient
 
@@ -172,3 +173,102 @@ def qdrant_find_similar(point_id: str, limit: int = 5):
         if data:
             parsed.append({"score": round(pt.score, 3), "id": str(pt.id), **data})
     return parsed[:limit]
+
+
+# ---------------------------------------------------------------------------
+# Sentiment analysis via Qdrant — zero-shot classification with embeddings
+# ---------------------------------------------------------------------------
+
+SENTIMENT_ANCHORS = {
+    "angry": [
+        "I am furious, this is unacceptable and we demand immediate resolution",
+        "You have failed to pay us repeatedly, this is outrageous",
+        "We are extremely frustrated with your incompetence in handling payments",
+        "This is the last time we tolerate your late payments, we will take legal action",
+    ],
+    "frustrated": [
+        "We have been waiting too long for this payment, please resolve this",
+        "This keeps happening, we need this fixed once and for all",
+        "We are disappointed that our invoice has not been paid yet",
+        "It is frustrating to have to follow up on this again",
+    ],
+    "neutral": [
+        "Please verify the status of our recent invoice",
+        "We would like to confirm the payment details for our account",
+        "Could you check if transaction was processed correctly",
+        "Requesting an update on the outstanding balance",
+    ],
+    "urgent": [
+        "This payment is critically overdue and must be resolved today",
+        "We need immediate payment or we will suspend deliveries",
+        "This is time-sensitive, our accounts are past due",
+        "Escalating this issue due to repeated non-payment",
+    ],
+}
+
+SENTIMENT_COLLECTION = "Sentiment_anchors"
+
+
+def ensure_sentiment_collection():
+    """Create the Sentiment_anchors collection in Qdrant if it doesn't exist,
+    and upsert the anchor phrase embeddings."""
+    from qdrant_client import models
+    client = get_qdrant_client()
+
+    collections = [c.name for c in client.get_collections().collections]
+    if SENTIMENT_COLLECTION in collections:
+        return  # already exists
+
+    # Create collection with 768d cosine vectors
+    client.create_collection(
+        collection_name=SENTIMENT_COLLECTION,
+        vectors_config=models.VectorParams(size=768, distance=models.Distance.COSINE),
+    )
+
+    # Embed and upsert all anchor phrases
+    points = []
+    for sentiment, phrases in SENTIMENT_ANCHORS.items():
+        for phrase in phrases:
+            vec = embed_text(phrase)
+            points.append(models.PointStruct(
+                id=str(uuid.uuid4()),
+                vector=vec,
+                payload={"sentiment": sentiment, "phrase": phrase},
+            ))
+
+    client.upsert(collection_name=SENTIMENT_COLLECTION, points=points)
+
+
+def qdrant_sentiment_search(claim_text: str, top_k: int = 5) -> dict:
+    """Classify the sentiment of a claim by querying the Sentiment_anchors
+    collection. Returns the top sentiment + score breakdown."""
+    ensure_sentiment_collection()
+    client = get_qdrant_client()
+    vec = embed_text(claim_text)
+
+    results = client.query_points(
+        collection_name=SENTIMENT_COLLECTION,
+        query=vec,
+        limit=top_k,
+        with_payload=True,
+    )
+
+    # Tally scores by sentiment
+    scores = {}
+    for pt in results.points:
+        sentiment = pt.payload.get("sentiment", "neutral")
+        scores.setdefault(sentiment, []).append(pt.score)
+
+    # Average scores per sentiment, pick the best
+    avg_scores = {s: round(sum(v) / len(v), 3) for s, v in scores.items()}
+    top_sentiment = max(avg_scores, key=avg_scores.get)
+
+    return {
+        "sentiment": top_sentiment,
+        "confidence": avg_scores[top_sentiment],
+        "all_scores": avg_scores,
+        "top_matches": [
+            {"sentiment": pt.payload.get("sentiment"), "phrase": pt.payload.get("phrase"), "score": round(pt.score, 3)}
+            for pt in results.points
+        ],
+    }

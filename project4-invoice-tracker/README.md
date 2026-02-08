@@ -1,25 +1,25 @@
-# Project 4: Invoice Payment Tracker
+# Invoice Reconciliation Agent
 
-Streamlit dashboard that tracks unpaid and late invoices.
-
-**Stack:** Qdrant (Scroll API + vector search) + Cognee (knowledge graph traversal) + OpenAI/Ollama (LLM reasoning)
+Streamlit app that takes a vendor claim, retrieves evidence via 5 Qdrant search strategies + Cognee knowledge graph, classifies sentiment, and drafts an email reply.
 
 ## Run
 
-Must run from the **root venv** (where `setup.py` imported the cognee knowledge graph):
+Must run from the **root venv** (the cognee graph database lives there):
 
 ```bash
-cd /path/to/ai-memory-hackathon
+cd /path/to/cognee-reconciliation-agent
 .venv/bin/python -m streamlit run project4-invoice-tracker/app.py
 ```
 
-Do **not** run from `project4-invoice-tracker/.venv` — the cognee graph database lives in the root `.venv`.
+## Files
 
-## Features
-
-- **Unpaid Invoices** — invoices with no matching transaction (Qdrant Scroll API)
-- **Late Payments** — invoices paid after due date, with vendor breakdown and days-late stats
-- **Investigate with Cognee** — natural language Q&A using Qdrant vector search + cognee knowledge graph + LLM
+| File | What it does |
+|---|---|
+| `app.py` | Streamlit UI, evidence builder, LLM prompt |
+| `qdrant_helpers.py` | Qdrant client, 5 search methods, sentiment analysis |
+| `cognee_helpers.py` | Cognee knowledge graph retriever |
+| `analysis.py` | Unpaid/late invoice detection |
+| `styles.py` | Pixel/Minecraft CSS theme |
 
 ## Config
 

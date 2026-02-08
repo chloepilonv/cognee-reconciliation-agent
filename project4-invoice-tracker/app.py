@@ -51,6 +51,7 @@ from qdrant_helpers import (  # noqa: E402
     qdrant_entity_search,
     qdrant_fusion_search,
     qdrant_find_similar,
+    qdrant_sentiment_search,
 )
 from analysis import analyze_payments  # noqa: E402
 from cognee_helpers import ask_cognee_sync  # noqa: E402
@@ -162,6 +163,12 @@ def build_params_text(claim_vid, semantic_hits, entity_hits, fusion_hits,
         "  Source:      top fusion result vector\n"
         "  top_k:       5 (+1 self-exclusion)\n"
         f"  Results:     {len(similar_hits)} hits\n"
+        "\nSEARCH 5 — SENTIMENT (query_points)\n"
+        "  Collection:  Sentiment_anchors\n"
+        "  Vectors:     768d cosine (nomic-embed-text)\n"
+        "  Anchors:     4 sentiments × 4 phrases = 16 points\n"
+        "  top_k:       5\n"
+        "  Method:      avg score per sentiment, pick highest\n"
         "\nDATA LOAD — SCROLL API\n"
         "  Page size:   250 per scroll\n"
         f"  Total:       {len(invoices)} invoices + {len(transactions)} transactions\n"
@@ -259,10 +266,24 @@ def main():
             entity_hits = qdrant_entity_search(claim, limit=10)
             fusion_hits = qdrant_fusion_search(claim, vendor_id=claim_vid, limit=10)
             similar_hits = qdrant_find_similar(fusion_hits[0]["id"], limit=5) if fusion_hits else []
+            sentiment = qdrant_sentiment_search(claim)
 
         evidence_context = build_evidence(
             claim, claim_vid, invoices, transactions, unpaid, late,
             semantic_hits, entity_hits, fusion_hits, similar_hits,
+        )
+
+        # Sentiment badge
+        sentiment_icons = {"angry": "😡", "frustrated": "😤", "neutral": "🔵", "urgent": "🚨"}
+        s_label = sentiment["sentiment"]
+        s_icon = sentiment_icons.get(s_label, "❓")
+        s_conf = sentiment["confidence"]
+        st.markdown(
+            f'<div class="sentiment-box sentiment-{s_label}">'
+            f'<span class="sentiment-icon">{s_icon}</span> {s_label}'
+            f'<span class="sentiment-conf">{s_conf:.0%}</span>'
+            f'</div>',
+            unsafe_allow_html=True,
         )
 
         # LLM call via Cognee

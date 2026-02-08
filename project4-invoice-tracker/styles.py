@@ -188,6 +188,32 @@ CUSTOM_CSS = """
     gap: 0.5rem;
 }
 
+/* Sentiment badge */
+.sentiment-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.6rem 1.2rem;
+    border: 3px solid #555;
+    box-shadow: 4px 4px 0px #000;
+    font-family: 'Silkscreen', cursive;
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 1rem;
+}
+.sentiment-angry    { background: #5c1a1a; color: #ff6b6b; border-color: #ff6b6b; }
+.sentiment-frustrated { background: #5c3a1a; color: #ffaa55; border-color: #ffaa55; }
+.sentiment-neutral  { background: #1a3a5c; color: #5ba8ff; border-color: #5ba8ff; }
+.sentiment-urgent   { background: #5c1a4a; color: #ff55dd; border-color: #ff55dd; }
+.sentiment-icon { font-size: 1.4rem; }
+.sentiment-conf {
+    font-family: 'VT323', monospace;
+    font-size: 0.9rem;
+    opacity: 0.7;
+}
+
 /* Expander pixel style */
 .stApp .streamlit-expanderHeader {
     font-family: 'VT323', monospace !important;
