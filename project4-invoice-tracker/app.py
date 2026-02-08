@@ -205,10 +205,17 @@ RECON_PROMPT_TEMPLATE = (
     "sources: local invoice/transaction records, Qdrant semantic vector search, "
     "knowledge graph entity matches, RRF-fused search results, and nearest-neighbor documents.\n\n"
     "Your task: write a professional email reply to the vendor/auditor.\n\n"
+    "The vendor's sentiment has been detected as: {sentiment} (confidence: {confidence:.0%}).\n"
+    "Adapt your tone accordingly:\n"
+    "- angry: be empathetic, apologetic, and de-escalating\n"
+    "- frustrated: acknowledge the inconvenience, be reassuring\n"
+    "- neutral: be straightforward and factual\n"
+    "- urgent: prioritize speed, state immediate next steps\n\n"
     "The email must:\n"
     "- Address their specific claim directly\n"
     "- Reference specific invoice numbers, amounts, dates, and transaction IDs from the evidence\n"
     "- State clearly whether their claim is confirmed, disputed, or partially confirmed\n"
+    "- Match the tone guidance above based on detected sentiment\n"
     "- Be concise, polite, and actionable\n"
     "- Start with a Subject: line, then the email body\n\n"
     "--- EVIDENCE ---\n{evidence}\n\n"
@@ -288,7 +295,10 @@ def main():
 
         # LLM call via Cognee
         with st.spinner("Drafting email response via Cognee knowledge graph + LLM..."):
-            prompt = RECON_PROMPT_TEMPLATE.format(evidence=evidence_context, claim=claim)
+            prompt = RECON_PROMPT_TEMPLATE.format(
+                evidence=evidence_context, claim=claim,
+                sentiment=sentiment["sentiment"], confidence=sentiment["confidence"],
+            )
             email_response = ask_cognee_sync(prompt)
 
         # --- Output ---

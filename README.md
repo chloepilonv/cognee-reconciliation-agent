@@ -4,6 +4,12 @@ Paste a vendor claim or accusation — the agent retrieves evidence from multipl
 
 Built during the [Cognee AI-Memory Hackathon](https://github.com/topoteretes/ai-memory-hackathon).
 
+![Landing Page](project4-invoice-tracker/LandingPage.png)
+
+![Generated Email Reply](project4-invoice-tracker/Results.png)
+
+![Qdrant Search Parameters](project4-invoice-tracker/Datas.png)
+
 ## How It Works
 
 ```
