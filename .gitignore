@@ -21,3 +21,6 @@ cognee-vectors-snapshot.tar.gz
 # Local env files with real keys
 .env
 .env.local
+
+# Local lib assets
+lib/

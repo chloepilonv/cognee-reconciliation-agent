@@ -10,6 +10,7 @@ dependencies = [
     "python-dotenv",
     "requests>=2.31",
     "boto3>=1.35",
+    "streamlit",
 ]
 
 [tool.uv]
